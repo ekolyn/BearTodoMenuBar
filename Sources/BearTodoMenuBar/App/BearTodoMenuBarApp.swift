@@ -41,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @unchecked Sendable {
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = L10n.shared.settings
         window.contentView = hostingView
+        hostingView.appearance = NSApp.effectiveAppearance
         window.center()
         window.isReleasedWhenClosed = false
         window.delegate = self

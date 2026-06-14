@@ -86,10 +86,10 @@ struct SettingsView: View {
                 .padding(4)
                 .background(
                     Capsule(style: .continuous)
-                        .fill(.ultraThinMaterial)
+                        .fill(.quaternary)
                         .overlay(
                             Capsule(style: .continuous)
-                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                                .stroke(.separator, lineWidth: 0.5)
                         )
                 )
                 .frame(maxWidth: .infinity)
@@ -174,10 +174,10 @@ struct SettingsView: View {
                 .padding(4)
                 .background(
                     Capsule(style: .continuous)
-                        .fill(.ultraThinMaterial)
+                        .fill(.quaternary)
                         .overlay(
                             Capsule(style: .continuous)
-                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                                .stroke(.separator, lineWidth: 0.5)
                         )
                 )
                 .frame(maxWidth: .infinity)
