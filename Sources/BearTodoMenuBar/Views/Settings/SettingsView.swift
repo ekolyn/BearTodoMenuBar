@@ -7,9 +7,8 @@ private enum UpdateCheckState: Equatable { case idle, checking, upToDate, update
 
 struct SettingsView: View {
     // Tab state
-    @Namespace private var tabNS; @Namespace private var langNS; @Namespace private var monNS
+    @Namespace private var langNS; @Namespace private var monNS
     @State private var selectedTab = SettingsTab.general
-    @State private var animateContent = true
     // Draft state
     @State private var draftReminderSync: Bool; @State private var draftLaunchAtLogin: Bool
     @State private var draftCompletedSection: Bool; @State private var draftSyncIntervalIndex: Double
@@ -32,55 +31,22 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        ZStack {
-            VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(l10n.settings).font(.title).fontWeight(.bold)
-                    Text(l10n.settingsDescription).font(.subheadline).foregroundStyle(.secondary)
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 16).staggeredEntrance(0, animate: animateContent).animation(nil, value: selectedTab)
-
-                tabSwitcher.padding(.bottom, 16).staggeredEntrance(1, animate: animateContent).animation(nil, value: selectedTab)
-
-                ZStack {
-                    generalTabContent.opacity(selectedTab == .general ? 1 : 0).offset(x: selectedTab == .general ? 0 : -30)
-                    syncTabContent.opacity(selectedTab == .sync ? 1 : 0).offset(x: selectedTab == .sync ? 0 : 30)
-                    aboutTabContent.opacity(selectedTab == .about ? 1 : 0).offset(x: selectedTab == .about ? 0 : 30)
-                }.frame(maxWidth: .infinity).animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedTab).staggeredEntrance(2, animate: animateContent)
-
-                Spacer(minLength: 16)
-                HStack {
-                    if let url = URL(string: "https://github.com/ECHOUniverse/BearTodoMenuBar") {
-                        Link(destination: url) { Image(systemName: "link.circle.fill").font(.system(size: 18)).foregroundStyle(.secondary) }.buttonStyle(.plain)
-                    }
-                    Spacer()
-                    Button(l10n.cancel) { closeWindow() }.buttonStyle(.bordered).controlSize(.regular)
-                    if selectedTab != .about { Button(l10n.save) { save() }.fontWeight(.semibold).buttonStyle(.borderedProminent).controlSize(.regular) }
-                }.staggeredEntrance(3, animate: animateContent)
-            }.padding(24)
+        TabView(selection: $selectedTab) {
+            Tab(l10n.generalSettings, systemImage: SettingsTab.general.icon, value: SettingsTab.general) {
+                generalTabContent
+            }
+            Tab(l10n.syncIntegration, systemImage: SettingsTab.sync.icon, value: SettingsTab.sync) {
+                syncTabContent
+            }
+            Tab(l10n.about, systemImage: SettingsTab.about.icon, value: SettingsTab.about) {
+                aboutTabContent
+            }
         }
+        .padding(24)
         .onAppear {
             isAuthorized = UserDefaults.standard.data(forKey: "bear_database_bookmark") != nil
             reminderAccessStatus = EKEventStore.authorizationStatus(for: .reminder)
         }
-    }
-
-    private var tabSwitcher: some View {
-        GlassEffectContainer(spacing: 0) {
-            HStack(spacing: 0) {
-                ForEach(SettingsTab.allCases, id: \.self) { tab in
-                    let label = HStack(spacing: 6) {
-                        Image(systemName: tab.icon).font(.system(size: 13, weight: .medium))
-                        Text(tab.rawValue == "general" ? l10n.generalSettings : (tab.rawValue == "sync" ? l10n.syncIntegration : l10n.about)).font(.callout).fontWeight(.medium)
-                    }.padding(.horizontal, 20).padding(.vertical, 8)
-                    Button { withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { selectedTab = tab } } label: { label }
-                        .buttonStyle(.plain)
-                        .if(selectedTab == tab) { $0.glassEffect(.regular.interactive(), in: Capsule()) }
-                        .glassEffectID(tab.rawValue, in: tabNS)
-                }
-            }
-        }
-        .padding(4).background(Capsule(style: .continuous).fill(.ultraThinMaterial).overlay(Capsule(style: .continuous).stroke(Color.primary.opacity(0.08), lineWidth: 0.5)))
-        .frame(maxWidth: .infinity)
     }
 
     private var generalTabContent: some View {
@@ -98,6 +64,12 @@ struct SettingsView: View {
                 HStack(spacing: 8) { Image(systemName: "checkmark.circle").font(.title3).foregroundStyle(.secondary); Text(l10n.showCompletedSection).font(.headline); Spacer() }
                 Toggle(isOn: $draftCompletedSection) { Text(l10n.showCompletedSectionDescription).font(.callout) }.toggleStyle(.switch)
             }}
+            Spacer()
+            HStack {
+                Spacer()
+                Button(l10n.cancel) { closeWindow() }.buttonStyle(.bordered).controlSize(.regular)
+                Button(l10n.save) { save() }.fontWeight(.semibold).buttonStyle(.borderedProminent).controlSize(.regular)
+            }
         }
     }
 
@@ -122,6 +94,12 @@ struct SettingsView: View {
                 if draftMonitorMethod == .fileWatcher, !isAuthorized { Button { requestBookmark() } label: {
                     HStack(spacing: 6) { Image(systemName: "lock.open.fill"); Text(l10n.authorizeAccess) }.font(.callout).fontWeight(.medium) }.buttonStyle(.bordered).controlSize(.regular) }
             }}
+            Spacer()
+            HStack {
+                Spacer()
+                Button(l10n.cancel) { closeWindow() }.buttonStyle(.bordered).controlSize(.regular)
+                Button(l10n.save) { save() }.fontWeight(.semibold).buttonStyle(.borderedProminent).controlSize(.regular)
+            }
         }
     }
 
@@ -268,6 +246,14 @@ struct SettingsView: View {
                         Button(l10n.cancel, role: .cancel) {}
                     } message: { Text(l10n.resetConfirmMessage) }
             }}
+            Spacer()
+            HStack {
+                if let url = URL(string: "https://github.com/ECHOUniverse/BearTodoMenuBar") {
+                    Link(destination: url) { Image(systemName: "link.circle.fill").font(.system(size: 18)).foregroundStyle(.secondary) }.buttonStyle(.plain)
+                }
+                Spacer()
+                Button(l10n.cancel) { closeWindow() }.buttonStyle(.bordered).controlSize(.regular)
+            }
         }
     }
 }

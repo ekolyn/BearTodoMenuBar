@@ -35,32 +35,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @unchecked Sendable {
     @MainActor func applicationWillTerminate(_ notification: Notification) { LogService.shared.log("App terminating", level: .info) }
 
     @MainActor @objc func openSettings(_ sender: Any?) {
-        if let window = settingsWindow { window.orderOut(nil); settingsWindow = nil }
-        let hostingView = AutoSizingHostingView(rootView: SettingsView().frame(minWidth: 420, idealWidth: 460, minHeight: 420))
-        let fitSize = hostingView.fittingSize
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: max(460, fitSize.width), height: max(480, fitSize.height)),
+        if let window = settingsWindow { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
+        let hostingView = NSHostingView(rootView: SettingsView().frame(width: 480, height: 620))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 620),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = L10n.shared.settings
-        window.contentView = hostingView; window.level = .floating; window.center()
-        window.delegate = self; window.makeKeyAndOrderFront(nil)
-        settingsWindow = window; NSApp.activate(ignoringOtherApps: true)
+        window.contentView = hostingView
+        window.center()
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        window.makeKeyAndOrderFront(nil)
+        settingsWindow = window
+        NSApp.activate(ignoringOtherApps: true)
     }
 }
 
-extension AppDelegate: @preconcurrency NSWindowDelegate {
-    @MainActor func windowShouldClose(_ sender: NSWindow) -> Bool { sender.orderOut(nil); return false }
-}
-
-private final class AutoSizingHostingView<Content: View>: NSHostingView<Content> {
-    override func layout() {
-        super.layout()
-        DispatchQueue.main.async { [weak self] in
-            guard let self, let window = self.window else { return }
-            let newSize = self.fittingSize
-            let delta = newSize.height - window.contentLayoutRect.height
-            guard abs(delta) > 4, newSize.height > 0 else { return }
-            var frame = window.frame; frame.size.height += delta; frame.origin.y -= delta
-            window.setFrame(frame, display: true, animate: true)
+extension AppDelegate: NSWindowDelegate {
+    func windowWillClose(_ notification: Notification) {
+        if let window = notification.object as? NSWindow, window === settingsWindow {
+            settingsWindow = nil
         }
     }
 }
