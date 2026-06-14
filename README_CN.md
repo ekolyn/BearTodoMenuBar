@@ -1,12 +1,12 @@
 # Bear Todo Menu Bar
 
-[<img src="https://img.shields.io/badge/Swift-5.9-orange.svg?style=flat-square">](#)
-[<img src="https://img.shields.io/badge/macOS-13.0+-blue.svg?style=flat-square">](#)
+[<img src="https://img.shields.io/badge/Swift-6.2-orange.svg?style=flat-square">](#)
+[<img src="https://img.shields.io/badge/macOS-26+-blue.svg?style=flat-square">](#)
 [<img src="https://img.shields.io/github/license/ECHOUniverse/BearTodoMenuBar.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/blob/main/LICENSE)
 [<img src="https://img.shields.io/github/v/release/ECHOUniverse/BearTodoMenuBar.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/releases)
 [<img src="https://github.com/ECHOUniverse/BearTodoMenuBar/actions/workflows/build.yml/badge.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/actions/workflows/build.yml)
 
-一个 macOS 菜单栏小工具，自动读取 [Bear](https://bear.app/) 笔记中未勾选的待办事项，并展示在菜单栏中。点击即可在 Bear 中标记完成——使用红色圆圈指示器，风格参考系统提醒事项。
+一个 macOS 菜单栏小工具，自动读取 [Bear](https://bear.app/) 笔记中未勾选的待办事项，并展示在菜单栏中。点击即可在 Bear 中标记完成——采用 Liquid Glass 设计语言，红色圆圈指示器风格参考系统提醒事项。
 
 > [English Documentation →](README.md)
 
@@ -16,13 +16,15 @@
 - 在菜单栏中按笔记分组展示待办和已完成事项
 - **一键标记完成/未完成** — 点击红色/绿色圆圈直接在 Bear 中切换 `- [ ]` / `- [x]`
 - **双向提醒事项同步** — Bear 待办自动同步到系统提醒事项的专用日历，基于最后修改时间戳解决冲突
-- **系统提醒事项展示** — 按今天 / 明天 / 计划 / 未安排分组显示未完成的系统提醒事项
+- **系统提醒事项展示** — 按今天 / 明天 / 计划 / 逾期 / 未安排分组显示未完成的系统提醒事项
 - **点击打开** — 打开对应的 Bear 笔记或系统提醒事项
 - **暂停/恢复同步** — 一键开关，临时停止自动刷新
 - **可配置同步间隔** — 防抖延迟从即时到 7 秒
+- **双模监控** — 在文件监控（实时）和轮询（兼容）模式间切换 Bear 数据库变更检测
 - **开机启动** — 可选登录时自动启动
-- **多语言支持** — 英文和简体中文，随系统语言自动切换
-- 实时监控 Bear 数据库变化自动刷新（需授权数据库访问）
+- **多语言支持** — 英文和简体中文，随系统语言自动切换，支持手动覆写
+- **统一日志** — OSLog + 文件导出，便于诊断
+- Liquid Glass 设计（macOS 27），带 spring 动画和交错入场效果
 
 ## 下载与安装
 
@@ -75,8 +77,8 @@ cd BearTodoMenuBar
 
 | 项目 | 要求 |
 |------|------|
-| 操作系统 | macOS 13.0+ |
-| Swift | 5.9+ |
+| 操作系统 | macOS 26+ |
+| Swift | 6.2+ |
 | 依赖应用 | [Bear](https://bear.app/) |
 
 ## 项目结构
@@ -85,28 +87,33 @@ cd BearTodoMenuBar
 .
 ├── Package.swift
 ├── Sources/BearTodoMenuBar/
-│   ├── BearTodoMenuBarApp.swift     # @main，AppDelegate，设置窗口
-│   ├── Info.plist
-│   ├── Models/TodoItem.swift        # 数据模型
+│   ├── App/
+│   │   └── BearTodoMenuBarApp.swift     # @main，AppDelegate，设置窗口
+│   ├── Models/
+│   │   ├── Settings.swift               # 语言、监控方式、标签页枚举
+│   │   └── TodoItem.swift               # 数据模型
+│   ├── Persistence/
+│   │   └── KeychainStorage.swift        # Keychain 持久化配置
 │   ├── Services/
-│   │   ├── BearService.swift        # bearcli 封装
-│   │   ├── BearFileWatcher.swift    # 数据库变化监控
-│   │   ├── ReminderService.swift    # EventKit 双向同步
-│   │   ├── TodoParser.swift         # 复选框语法解析
-│   │   └── L10n.swift               # 国际化（中文/英文）
-│   ├── Utils/
-│   │   ├── KeychainStorage.swift    # 持久化配置存储
-│   │   ├── BearBookmarkManager.swift # Security-Scoped Bookmark
-│   │   ├── MenuBarViewModel.swift   # ViewModel：刷新与同步编排
-│   │   └── Debounce.swift           # 防抖工具
+│   │   ├── BearService.swift            # bearcli 封装
+│   │   ├── L10n.swift                   # 国际化（中文/英文）
+│   │   ├── LogService.swift             # 统一日志 + 文件导出
+│   │   ├── MonitorService.swift         # 文件监控 + 轮询模式
+│   │   ├── ReminderService.swift        # EventKit 双向同步
+│   │   └── TodoParser.swift             # 复选框语法解析
+│   ├── ViewModel/
+│   │   └── MenuBarViewModel.swift       # 刷新与同步编排
 │   └── Views/
-│       ├── MenuBarContent.swift     # 菜单栏布局
-│       ├── BearTodoMenuItemView.swift  # Bear 待办行
-│       ├── ReminderMenuItemView.swift  # 系统提醒行
-│       ├── DesignComponents.swift   # 共享 UI 组件
-│       └── SettingsView.swift       # 设置面板
-├── scripts/                         # 构建、运行、安装脚本
-├── resources/                       # 应用图标
+│       ├── Design/
+│       │   └── DesignComponents.swift   # 共享 UI 组件
+│       ├── MenuBar/
+│       │   ├── BearTodoRow.swift        # Bear 待办行
+│       │   ├── MenuBarContent.swift     # 菜单栏布局
+│       │   └── ReminderRow.swift        # 系统提醒行
+│       └── Settings/
+│           └── SettingsView.swift       # 设置面板
+├── scripts/                             # 构建、运行、安装脚本
+├── resources/                           # 应用图标
 └── README.md
 ```
 
@@ -114,9 +121,11 @@ cd BearTodoMenuBar
 
 - 使用 Bear 的 [bearcli](https://bear.app/) 获取和编辑笔记数据
 - 使用 EventKit 将 Bear 待办双向同步到系统提醒事项的专用日历，基于最后修改时间戳解决冲突
-- 使用 `DispatchSourceFileSystemObject` 监听 `database.sqlite` 文件变化实现实时自动刷新
+- 双模监控：`DispatchSourceFileSystemObject`（文件监控）和 Timer 轮询，实时检测 Bear 数据库变化
 - 使用 Security-Scoped Bookmark 持久化数据库目录访问权限
-- 使用 SwiftUI spring 动画和交错入场效果美化菜单栏界面
+- 统一日志系统，基于 OSLog，支持文件导出至 `~/Library/Logs/BearTodoMenuBar/`
+- macOS 27 Liquid Glass 设计语言，搭配 SwiftUI spring 动画和交错入场效果
+- Swift 6 语言模式，完整 Sendable 并发
 
 ## 问题反馈
 

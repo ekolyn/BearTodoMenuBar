@@ -1,12 +1,12 @@
 # Bear Todo Menu Bar
 
-[<img src="https://img.shields.io/badge/Swift-5.9-orange.svg?style=flat-square">](#)
-[<img src="https://img.shields.io/badge/macOS-13.0+-blue.svg?style=flat-square">](#)
+[<img src="https://img.shields.io/badge/Swift-6.2-orange.svg?style=flat-square">](#)
+[<img src="https://img.shields.io/badge/macOS-26+-blue.svg?style=flat-square">](#)
 [<img src="https://img.shields.io/github/license/ECHOUniverse/BearTodoMenuBar.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/blob/main/LICENSE)
 [<img src="https://img.shields.io/github/v/release/ECHOUniverse/BearTodoMenuBar.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/releases)
 [<img src="https://github.com/ECHOUniverse/BearTodoMenuBar/actions/workflows/build.yml/badge.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/actions/workflows/build.yml)
 
-A macOS menu bar utility that automatically reads unchecked todo items from your [Bear](https://bear.app/) notes and displays them in the menu bar. Click any todo to mark it complete in Bear — styled like system Reminders with red circle indicators.
+A macOS menu bar utility that automatically reads unchecked todo items from your [Bear](https://bear.app/) notes and displays them in the menu bar. Click any todo to mark it complete in Bear — styled with Liquid Glass design language, with red circle indicators like system Reminders.
 
 > [中文文档 (Chinese) →](README_CN.md)
 
@@ -16,13 +16,15 @@ A macOS menu bar utility that automatically reads unchecked todo items from your
 - Display pending and completed todos grouped by note in the menu bar
 - **Mark todos complete/incomplete** — click a red/green circle to toggle `- [ ]` / `- [x]` directly in Bear
 - **Bidirectional Reminders sync** — Bear todos automatically sync to a dedicated calendar in system Reminders, with conflict resolution based on last-modified timestamps
-- **System Reminders display** — show uncompleted system reminders grouped by Today / Tomorrow / Scheduled / Unscheduled
+- **System Reminders display** — show uncompleted system reminders grouped by Today / Tomorrow / Scheduled / Overdue / Unscheduled
 - **Click to open** — open the corresponding Bear note or Reminders.app item
 - **Pause / Resume sync** — toggle to temporarily stop automatic refresh
 - **Configurable sync interval** — set debounce delay from immediate to 7 seconds
+- **Dual monitor mode** — switch between file watcher (real-time) and polling (compatibility) for Bear DB changes
 - **Launch at login** — optionally start automatically on system login
-- **i18n support** — English and Simplified Chinese, auto-detected from system locale
-- Auto-refresh by monitoring Bear database changes in real time (requires database access authorization)
+- **i18n support** — English and Simplified Chinese, auto-detected from system locale with manual override
+- **Unified logging** — OSLog + file export for diagnostics
+- Liquid Glass design (macOS 27) with spring animations and staggered entrance effects
 
 ## Download & Installation
 
@@ -75,8 +77,8 @@ Optionally, enable **Reminders Sync** to automatically mirror todos in system Re
 
 | Item | Requirement |
 |------|-------------|
-| OS | macOS 13.0+ |
-| Swift | 5.9+ |
+| OS | macOS 26+ |
+| Swift | 6.2+ |
 | Dependency | [Bear](https://bear.app/) |
 
 ## Project Structure
@@ -85,28 +87,33 @@ Optionally, enable **Reminders Sync** to automatically mirror todos in system Re
 .
 ├── Package.swift
 ├── Sources/BearTodoMenuBar/
-│   ├── BearTodoMenuBarApp.swift     # @main, AppDelegate, settings window
-│   ├── Info.plist
-│   ├── Models/TodoItem.swift        # Data models
+│   ├── App/
+│   │   └── BearTodoMenuBarApp.swift     # @main, AppDelegate, settings window
+│   ├── Models/
+│   │   ├── Settings.swift               # Language, monitor method, tab enums
+│   │   └── TodoItem.swift               # Data models
+│   ├── Persistence/
+│   │   └── KeychainStorage.swift        # Keychain-backed settings
 │   ├── Services/
-│   │   ├── BearService.swift        # bearcli wrapper
-│   │   ├── BearFileWatcher.swift    # Database change monitoring
-│   │   ├── ReminderService.swift    # EventKit bidirectional sync
-│   │   ├── TodoParser.swift         # Checkbox syntax parser
-│   │   └── L10n.swift               # i18n (Chinese/English)
-│   ├── Utils/
-│   │   ├── KeychainStorage.swift    # Persistent settings
-│   │   ├── BearBookmarkManager.swift # Security-scoped bookmark
-│   │   ├── MenuBarViewModel.swift   # ViewModel: refresh & sync orchestration
-│   │   └── Debounce.swift           # Debounce utility
+│   │   ├── BearService.swift            # bearcli wrapper
+│   │   ├── L10n.swift                   # i18n (Chinese/English)
+│   │   ├── LogService.swift             # Unified logging + file export
+│   │   ├── MonitorService.swift         # File watcher + polling modes
+│   │   ├── ReminderService.swift        # EventKit bidirectional sync
+│   │   └── TodoParser.swift             # Checkbox syntax parser
+│   ├── ViewModel/
+│   │   └── MenuBarViewModel.swift       # Refresh & sync orchestration
 │   └── Views/
-│       ├── MenuBarContent.swift     # Menu bar layout
-│       ├── BearTodoMenuItemView.swift  # Bear todo row
-│       ├── ReminderMenuItemView.swift  # Reminder row
-│       ├── DesignComponents.swift   # Shared UI components
-│       └── SettingsView.swift       # Settings panel
-├── scripts/                         # Build, run, install scripts
-├── resources/                       # App icon
+│       ├── Design/
+│       │   └── DesignComponents.swift   # Shared UI components
+│       ├── MenuBar/
+│       │   ├── BearTodoRow.swift        # Bear todo row
+│       │   ├── MenuBarContent.swift     # Menu bar layout
+│       │   └── ReminderRow.swift        # Reminder row
+│       └── Settings/
+│           └── SettingsView.swift       # Settings panel
+├── scripts/                             # Build, run, install scripts
+├── resources/                           # App icon
 └── README.md
 ```
 
@@ -114,9 +121,11 @@ Optionally, enable **Reminders Sync** to automatically mirror todos in system Re
 
 - Uses Bear's [bearcli](https://bear.app/) to fetch and edit note data
 - Uses EventKit to sync Bear todos bidirectionally with a dedicated calendar in system Reminders, with conflict resolution based on last-modified timestamps
-- Uses `DispatchSourceFileSystemObject` to monitor `database.sqlite` file changes for real-time auto-refresh
+- Dual monitoring: `DispatchSourceFileSystemObject` (file watcher) and Timer-based polling for real-time Bear DB change detection
 - Uses Security-Scoped Bookmark to persist database directory access permissions
-- Uses SwiftUI spring animations and staggered entrance effects for menu bar UI
+- Unified logging via OSLog with file export to `~/Library/Logs/BearTodoMenuBar/`
+- macOS 27 Liquid Glass design language with SwiftUI spring animations and staggered entrance effects
+- Swift 6 language mode with full Sendable concurrency
 
 ## Issue Reporting
 
