@@ -129,7 +129,15 @@ struct SettingsView: View {
                     Text(l10n.systemReminders).font(.headline)
                     Spacer()
                     StatusPill(icon: remAccessIcon, text: remAccessText, color: remAccessColor).animation(.default, value: reminderAccessStatus)
-                    Toggle(isOn: $draftReminderSync) {}.toggleStyle(.switch).labelsHidden()
+                    Toggle(isOn: Binding(
+                        get: { draftReminderSync },
+                        set: { newValue in
+                            draftReminderSync = newValue
+                            if newValue, reminderAccessStatus == .notDetermined {
+                                requestReminderAccess()
+                            }
+                        }
+                    )) {}.toggleStyle(.switch).labelsHidden()
                 }
                 if !remAccessDesc.isEmpty { Text(remAccessDesc).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             }}
@@ -185,6 +193,11 @@ struct SettingsView: View {
                 if draftMonitorMethod == .fileWatcher, !isAuthorized { Button { requestBookmark() } label: {
                     HStack(spacing: 6) { Image(systemName: "lock.open.fill"); Text(l10n.authorizeAccess) }.font(.callout).fontWeight(.medium) }.buttonStyle(.bordered).controlSize(.regular) }
             }}
+            .onChange(of: draftMonitorMethod) { _, newMethod in
+                if newMethod == .fileWatcher, !isAuthorized {
+                    requestBookmark()
+                }
+            }
             Spacer()
             HStack {
                 Spacer()
@@ -241,11 +254,21 @@ struct SettingsView: View {
 
     private func closeWindow() { NSApp.keyWindow?.orderOut(nil) }
 
+    private func requestReminderAccess() {
+        Task {
+            _ = await ReminderService.shared.requestAccess()
+            await MainActor.run {
+                reminderAccessStatus = EKEventStore.authorizationStatus(for: .reminder)
+            }
+        }
+    }
+
     private func requestBookmark() {
         let panel = NSOpenPanel(); panel.canChooseFiles = false; panel.canChooseDirectories = true; panel.allowsMultipleSelection = false; panel.prompt = l10n.authorizePrompt; panel.message = l10n.authorizeMessage
         if let dbURL = MonitorService.findBearDatabasePath() { panel.directoryURL = dbURL.deletingLastPathComponent() }
         else { panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Group Containers") }
         guard let win = NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first else { return }
+        guard win.attachedSheet == nil else { return }
         panel.beginSheetModal(for: win) { result in
             if result == .OK, let url = panel.url {
                 if saveBookmark(url) { isAuthorized = true }
