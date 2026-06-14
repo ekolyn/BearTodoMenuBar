@@ -53,16 +53,64 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             GlassCard { VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) { Image(systemName: "globe").font(.title3).foregroundStyle(.secondary); Text(l10n.languageTitle).font(.headline); Spacer() }
-                GlassEffectTabSwitcher(tabs: Language.self, selection: $draftLanguage, labelFor: { Text($0.displayName) }, iconFor: nil, namespace: langNS) { lang in draftLanguage = lang; l10n.language = lang }
+                GlassEffectContainer(spacing: 0) {
+                    HStack(spacing: 0) {
+                        ForEach(Language.allCases, id: \.self) { lang in
+                            if draftLanguage == lang {
+                                Button {
+                                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                                        draftLanguage = lang; l10n.language = lang
+                                    }
+                                } label: {
+                                    Text(lang.displayName).font(.callout).fontWeight(.medium)
+                                        .padding(.horizontal, 20).padding(.vertical, 8)
+                                }
+                                .buttonStyle(.plain)
+                                .glassEffect(.regular.interactive(), in: Capsule())
+                                .glassEffectID(lang.rawValue, in: langNS)
+                            } else {
+                                Button {
+                                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                                        draftLanguage = lang; l10n.language = lang
+                                    }
+                                } label: {
+                                    Text(lang.displayName).font(.callout).fontWeight(.medium)
+                                        .padding(.horizontal, 20).padding(.vertical, 8)
+                                }
+                                .buttonStyle(.plain)
+                                .glassEffectID(lang.rawValue, in: langNS)
+                            }
+                        }
+                    }
+                }
+                .padding(4)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                        )
+                )
+                .frame(maxWidth: .infinity)
             }}
-            GlassCard { VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) { Image(systemName: "power").font(.title3).foregroundStyle(.secondary); Text(l10n.launchAtLogin).font(.headline); Spacer() }
-                Toggle(isOn: $draftLaunchAtLogin) { Text(l10n.launchAtLoginToggle).font(.callout) }.toggleStyle(.switch)
+            GlassCard { VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: "power").font(.title3).foregroundStyle(.secondary)
+                    Text(l10n.launchAtLogin).font(.headline)
+                    Spacer()
+                    Toggle(isOn: $draftLaunchAtLogin) {}.toggleStyle(.switch).labelsHidden()
+                }
                 Text(l10n.launchAtLoginDescription).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }}
-            GlassCard { VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) { Image(systemName: "checkmark.circle").font(.title3).foregroundStyle(.secondary); Text(l10n.showCompletedSection).font(.headline); Spacer() }
-                Toggle(isOn: $draftCompletedSection) { Text(l10n.showCompletedSectionDescription).font(.callout) }.toggleStyle(.switch)
+            GlassCard { VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle").font(.title3).foregroundStyle(.secondary)
+                    Text(l10n.showCompletedSection).font(.headline)
+                    Spacer()
+                    Toggle(isOn: $draftCompletedSection) {}.toggleStyle(.switch).labelsHidden()
+                }
+                Text(l10n.showCompletedSectionDescription).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }}
             Spacer()
             HStack {
@@ -75,10 +123,14 @@ struct SettingsView: View {
 
     private var syncTabContent: some View {
         VStack(alignment: .leading, spacing: 8) {
-            GlassCard { VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) { Image(systemName: "bell.fill").font(.title3).foregroundStyle(.secondary); Text(l10n.systemReminders).font(.headline); Spacer()
-                    StatusPill(icon: remAccessIcon, text: remAccessText, color: remAccessColor).animation(.default, value: reminderAccessStatus) }
-                Toggle(isOn: $draftReminderSync) { Text(l10n.enableSync).font(.callout) }.toggleStyle(.switch)
+            GlassCard { VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: "bell.fill").font(.title3).foregroundStyle(.secondary)
+                    Text(l10n.systemReminders).font(.headline)
+                    Spacer()
+                    StatusPill(icon: remAccessIcon, text: remAccessText, color: remAccessColor).animation(.default, value: reminderAccessStatus)
+                    Toggle(isOn: $draftReminderSync) {}.toggleStyle(.switch).labelsHidden()
+                }
                 if !remAccessDesc.isEmpty { Text(remAccessDesc).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
             }}
             GlassCard { VStack(alignment: .leading, spacing: 12) {
@@ -89,7 +141,46 @@ struct SettingsView: View {
             GlassCard { VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) { Image(systemName: "antenna.radiowaves.left.and.right").font(.title3).foregroundStyle(.secondary); Text(l10n.bearMonitorMethod).font(.headline); Spacer()
                     if draftMonitorMethod == .fileWatcher { StatusPill(icon: isAuthorized ? "checkmark" : "exclamationmark", text: isAuthorized ? l10n.authorized : l10n.notAuthorized, color: isAuthorized ? .green : .orange).animation(.default, value: isAuthorized) } }
-                GlassEffectTabSwitcher(tabs: BearMonitorMethod.self, selection: $draftMonitorMethod, labelFor: { Text($0.displayName) }, iconFor: nil, namespace: monNS, onChange: nil)
+                GlassEffectContainer(spacing: 0) {
+                    HStack(spacing: 0) {
+                        ForEach(BearMonitorMethod.allCases, id: \.self) { method in
+                            if draftMonitorMethod == method {
+                                Button {
+                                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                                        draftMonitorMethod = method
+                                    }
+                                } label: {
+                                    Text(method.displayName).font(.callout).fontWeight(.medium)
+                                        .padding(.horizontal, 20).padding(.vertical, 8)
+                                }
+                                .buttonStyle(.plain)
+                                .glassEffect(.regular.interactive(), in: Capsule())
+                                .glassEffectID(method.rawValue, in: monNS)
+                            } else {
+                                Button {
+                                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                                        draftMonitorMethod = method
+                                    }
+                                } label: {
+                                    Text(method.displayName).font(.callout).fontWeight(.medium)
+                                        .padding(.horizontal, 20).padding(.vertical, 8)
+                                }
+                                .buttonStyle(.plain)
+                                .glassEffectID(method.rawValue, in: monNS)
+                            }
+                        }
+                    }
+                }
+                .padding(4)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                        )
+                )
+                .frame(maxWidth: .infinity)
                 Text(draftMonitorMethod == .fileWatcher ? l10n.bearMonitorFileWatcherDesc : l10n.bearMonitorPollingDesc).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if draftMonitorMethod == .fileWatcher, !isAuthorized { Button { requestBookmark() } label: {
                     HStack(spacing: 6) { Image(systemName: "lock.open.fill"); Text(l10n.authorizeAccess) }.font(.callout).fontWeight(.medium) }.buttonStyle(.bordered).controlSize(.regular) }
