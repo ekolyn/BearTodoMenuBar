@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import ServiceManagement
 
 extension Notification.Name {
     static let syncIntervalDidChange = Notification.Name("syncIntervalDidChange")
@@ -36,6 +37,18 @@ final class KeychainStorage: Sendable {
         get { Language(rawValue: d.string(forKey: "app_language") ?? "") ?? .auto }
         set { d.set(newValue.rawValue, forKey: "app_language"); NotificationCenter.default.post(name: .appLanguageDidChange, object: nil) }
     }
+    func resetAll() {
+        for key in d.dictionaryRepresentation().keys where key.hasPrefix("bear_") {
+            d.removeObject(forKey: key)
+        }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "com.beartodo"
+        ]
+        SecItemDelete(query as CFDictionary)
+        try? SMAppService.mainApp.unregister()
+    }
+
     private func writeKC(_ key: String, _ value: String) {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.beartodo", kSecAttrAccount as String: key]
         SecItemDelete(q as CFDictionary)

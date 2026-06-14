@@ -87,6 +87,7 @@ final class MenuBarViewModel {
         guard !isPaused, !isRefreshing else { return }
         guard Date().timeIntervalSince(lastRefreshCompletedAt) >= 2.0 else { return }
         isRefreshing = true
+        LogService.shared.log("Sync started", level: .info, category: "sync")
         let cachedCompleted = completedNoteTodos
 
         do {
@@ -132,10 +133,11 @@ final class MenuBarViewModel {
 
             systemReminders = await ReminderService.shared.fetchUncompletedReminders()
         } catch {
-            print("Refresh failed: \(error)")
+            LogService.shared.log("Refresh failed: \(error)", level: .error, category: "sync")
             noteTodos = []; completedNoteTodos = []; systemReminders = []
         }
         isRefreshing = false; lastRefreshDate = Date(); lastRefreshCompletedAt = Date()
+        LogService.shared.log("Sync completed — active: \(noteTodos.count), completed: \(completedNoteTodos.count), reminders: \(systemReminders.count)", level: .info, category: "sync")
     }
 
     func togglePause() { isPaused.toggle(); if !isPaused { Task { await refresh() } } }

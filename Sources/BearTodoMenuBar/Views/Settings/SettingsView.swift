@@ -20,6 +20,7 @@ struct SettingsView: View {
     @State private var updateCheckState: UpdateCheckState = .idle
     @State private var currentVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     @State private var appName = Bundle.main.infoDictionary?["CFBundleName"] as? String ?? "BearTodoMenuBar"
+    @State private var exportStatus: String?; @State private var showResetAlert = false
     private let syncValues = [0, 1, 3, 5, 7]
     private var storage: KeychainStorage { KeychainStorage.shared }; private var l10n: L10n { L10n.shared }
 
@@ -133,6 +134,42 @@ struct SettingsView: View {
         closeWindow()
     }
 
+    private func exportLogs() {
+        let data = LogService.shared.collectLogData()
+        guard !data.isEmpty else { exportStatus = l10n.exportLogFailed; return }
+        let panel = NSSavePanel()
+        let ts = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        panel.nameFieldStringValue = "BearTodoMenuBar-\(ts).log"
+        panel.allowedContentTypes = [.log, .plainText]
+        panel.title = l10n.exportLogTitle
+        panel.prompt = l10n.exportLogButton
+        guard let win = NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first else { return }
+        panel.beginSheetModal(for: win) { result in
+            if result == .OK, let url = panel.url {
+                do {
+                    try data.write(to: url)
+                    self.exportStatus = self.l10n.exportLogSuccess
+                    LogService.shared.log("Logs exported to \(url.path)", level: .info)
+                } catch {
+                    self.exportStatus = self.l10n.exportLogFailed
+                    LogService.shared.log("Export failed: \(error)", level: .error)
+                }
+            }
+        }
+    }
+
+    private func resetApp() {
+        KeychainStorage.shared.resetAll()
+        LogService.shared.log("App reset — all settings cleared", level: .info)
+        let alert = NSAlert()
+        alert.messageText = l10n.resetSuccessTitle
+        alert.informativeText = l10n.resetSuccessMessage
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: l10n.quit)
+        guard let win = NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first else { NSApp.terminate(nil); return }
+        alert.beginSheetModal(for: win) { _ in NSApp.terminate(nil) }
+    }
+
     private func closeWindow() { NSApp.keyWindow?.orderOut(nil) }
 
     private func requestBookmark() {
@@ -151,7 +188,7 @@ struct SettingsView: View {
         guard url.startAccessingSecurityScopedResource() else { return false }
         defer { url.stopAccessingSecurityScopedResource() }
         do { let data = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil); UserDefaults.standard.set(data, forKey: "bear_database_bookmark"); return true }
-        catch { print("Bookmark save failed: \(error)"); return false }
+        catch { LogService.shared.log("Bookmark save failed: \(error)", level: .error); return false }
     }
 
     private func checkForUpdates() {
@@ -215,6 +252,21 @@ struct SettingsView: View {
                 }
                 case .error(let m): HStack(spacing: 6) { Image(systemName: "xmark.circle.fill").foregroundStyle(.red); Text(m).font(.callout).foregroundStyle(.secondary) }
                 }
+            }}
+            GlassCard { VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) { Image(systemName: "square.and.arrow.up").font(.title3).foregroundStyle(.secondary); Text(l10n.exportLogTitle).font(.headline); Spacer()
+                    if let status = exportStatus { Text(status).font(.caption).foregroundStyle(status == l10n.exportLogFailed ? .red : .green).transition(.opacity) } }
+                Text(l10n.exportLogDescription).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button { exportLogs() } label: { HStack(spacing: 6) { Image(systemName: "square.and.arrow.up"); Text(l10n.exportLogButton) }.font(.callout).fontWeight(.medium).frame(maxWidth: .infinity) }.buttonStyle(.bordered).controlSize(.regular)
+            }}
+            GlassCard { VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) { Image(systemName: "arrow.triangle.2.circlepath").font(.title3).foregroundStyle(.secondary); Text(l10n.resetTitle).font(.headline); Spacer() }
+                Text(l10n.resetDescription).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button { showResetAlert = true } label: { Text(l10n.resetButton).font(.callout).fontWeight(.medium).frame(maxWidth: .infinity) }.buttonStyle(.bordered).tint(.red).controlSize(.regular)
+                    .alert(l10n.resetConfirmTitle, isPresented: $showResetAlert) {
+                        Button(l10n.resetConfirmOk, role: .destructive) { resetApp() }
+                        Button(l10n.cancel, role: .cancel) {}
+                    } message: { Text(l10n.resetConfirmMessage) }
             }}
         }
     }

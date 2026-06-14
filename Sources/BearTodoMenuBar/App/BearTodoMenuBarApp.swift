@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @unchecked Sendable {
     private var settingsWindow: NSWindow?
 
     @MainActor func applicationDidFinishLaunching(_ notification: Notification) {
+        LogService.shared.log("App launched — version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown")", level: .info)
         NSApp.setActivationPolicy(.accessory)
         if SMAppService.mainApp.status == .enabled {
             KeychainStorage.shared.isLaunchAtLoginEnabled = true
@@ -31,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, @unchecked Sendable {
         }
     }
 
-    @MainActor func applicationWillTerminate(_ notification: Notification) {}
+    @MainActor func applicationWillTerminate(_ notification: Notification) { LogService.shared.log("App terminating", level: .info) }
 
     @MainActor @objc func openSettings(_ sender: Any?) {
         if let window = settingsWindow { window.orderOut(nil); settingsWindow = nil }

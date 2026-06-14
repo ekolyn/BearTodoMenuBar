@@ -14,7 +14,7 @@ final class ReminderService: @unchecked Sendable {
     func requestAccess() async -> Bool {
         guard !isAuthorized else { return true }
         do { return try await EKEventStore().requestFullAccessToReminders() }
-        catch { print("Reminder access failed: \(error)"); return false }
+        catch { LogService.shared.log("Reminder access failed: \(error)", level: .error, category: "sync"); return false }
     }
 
     func sync(todos: [TodoItem], noteModifiedDates: [String: Date?]) async -> SyncResult {
@@ -64,7 +64,7 @@ final class ReminderService: @unchecked Sendable {
                     toSave.append(r)
                 }
 
-                for r in toSave { do { try store.save(r, commit: r.calendarItemIdentifier.isEmpty) } catch { print("Save: \(error)") } }
+                for r in toSave { do { try store.save(r, commit: r.calendarItemIdentifier.isEmpty) } catch { LogService.shared.log("Save: \(error)", level: .error, category: "sync") } }
                 continuation.resume(returning: SyncResult(completedKeys: completed, uncompletedKeys: uncompleted))
             }
         }
@@ -152,7 +152,7 @@ final class ReminderService: @unchecked Sendable {
         let cal = EKCalendar(for: .reminder, eventStore: store); cal.title = calendarTitle; cal.source = src
         cal.cgColor = NSColor.systemOrange.cgColor
         do { try store.saveCalendar(cal, commit: true); calendarIdentifier = cal.calendarIdentifier; return cal }
-        catch { print("Calendar create: \(error)"); return nil }
+        catch { LogService.shared.log("Calendar create: \(error)", level: .error, category: "sync"); return nil }
     }
 
     private func syncKey(for todo: TodoItem) -> String { "\(todo.noteId)|\(todo.lineNumber)" }
