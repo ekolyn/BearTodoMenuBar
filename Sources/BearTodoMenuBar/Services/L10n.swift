@@ -28,7 +28,7 @@ final class L10n {
         return table[key] ?? en[key] ?? ""
     }
 
-    private enum StringKey: Hashable { case set, setDesc, sysRem, enSync, auth, notAuth, authAcc, authPrompt, authMsg, lang, remAllow, remDeny, remRestr, remPend, remUnk, remAllowD, remDenyD, remRestrD, remPendD, refresh, refNow, lastUp, noDBAuth, noTodo, setMenu, quit, remSec, today, tomorrow, sch, overdue, unsched, pause, resume, comp, login, loginTog, loginDesc, syncInt, syncImm, syncVal, showComp, showCompD, allDone, save, cancel, general, syncIntg, bearMon, bearFW, bearPoll, bearFWDesc, bearPollDesc, about, appVer, chkUpd, chking, upToDate, updFail, openDL, newVer, exportLog, exportLogDesc, exportLogBtn, exportLogSuccess, exportLogFailed, resetTitle, resetDesc, resetBtn, resetConfirmTitle, resetConfirmMsg, resetConfirmOk, resetSuccessTitle, resetSuccessMsg }
+    private enum StringKey: Hashable { case set, setDesc, sysRem, enSync, auth, notAuth, authAcc, authPrompt, authMsg, lang, remAllow, remDeny, remRestr, remPend, remUnk, remAllowD, remDenyD, remRestrD, remPendD, refresh, refNow, lastUp, noDBAuth, noTodo, setMenu, quit, remSec, today, tomorrow, sch, overdue, unsched, pause, resume, comp, login, loginTog, loginDesc, syncInt, syncImm, syncVal, showComp, showCompD, allDone, save, cancel, general, syncIntg, bearMon, bearFW, bearPoll, bearFWDesc, bearPollDesc, about, appVer, chkUpd, chking, upToDate, updFail, openDL, newVer, exportLog, exportLogDesc, exportLogBtn, exportLogSuccess, exportLogFailed, resetTitle, resetDesc, resetBtn, resetConfirmTitle, resetConfirmMsg, resetConfirmOk, resetSuccessTitle, resetSuccessMsg, appearance }
 
     private let zh: [StringKey: String] = [
         .set: "设置", .setDesc: "配置 Bear 待办同步选项", .sysRem: "系统提醒事项", .enSync: "启用同步",
@@ -54,6 +54,7 @@ final class L10n {
         .resetTitle: "初始化", .resetDesc: "清除所有配置、权限及缓存，恢复至初始状态", .resetBtn: "初始化...",
         .resetConfirmTitle: "确认初始化", .resetConfirmMsg: "这将清除所有设置、撤销所有权限授权。应用将退出，请重新启动。此操作不可撤销。",
         .resetConfirmOk: "初始化并退出", .resetSuccessTitle: "初始化完成", .resetSuccessMsg: "所有配置已清除。应用即将退出，请重新启动。",
+        .appearance: "主题",
     ]
 
     private let en: [StringKey: String] = [
@@ -83,6 +84,7 @@ final class L10n {
         .resetTitle: "Reset", .resetDesc: "Clear all settings, permissions and cache", .resetBtn: "Reset...",
         .resetConfirmTitle: "Confirm Reset", .resetConfirmMsg: "This will clear all settings and revoke all permissions. The app will quit. This cannot be undone.",
         .resetConfirmOk: "Reset & Quit", .resetSuccessTitle: "Reset Complete", .resetSuccessMsg: "All settings cleared. The app will now quit. Please restart.",
+        .appearance: "Theme",
     ]
 
     var settings: String { tr(.set) }; var settingsDescription: String { tr(.setDesc) }
@@ -123,4 +125,5 @@ final class L10n {
     var resetConfirmTitle: String { tr(.resetConfirmTitle) }; var resetConfirmMessage: String { tr(.resetConfirmMsg) }
     var resetConfirmOk: String { tr(.resetConfirmOk) }; var resetSuccessTitle: String { tr(.resetSuccessTitle) }
     var resetSuccessMessage: String { tr(.resetSuccessMsg) }
+    var appearanceTitle: String { tr(.appearance) }
 }

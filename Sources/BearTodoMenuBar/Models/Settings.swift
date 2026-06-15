@@ -37,3 +37,14 @@ enum SettingsTab: String, CaseIterable, Sendable {
         }
     }
 }
+
+enum Appearance: String, CaseIterable, Codable, Sendable {
+    case auto, light, dark
+    var displayName: String {
+        switch self {
+        case .auto: "自动"
+        case .light: "浅色"
+        case .dark: "深色"
+        }
+    }
+}

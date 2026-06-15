@@ -7,12 +7,12 @@ private enum UpdateCheckState: Equatable { case idle, checking, upToDate, update
 
 struct SettingsView: View {
     // Tab state
-    @Namespace private var langNS; @Namespace private var monNS
+    @Namespace private var langNS; @Namespace private var monNS; @Namespace private var appearanceNS
     @State private var selectedTab = SettingsTab.general
     // Draft state
     @State private var draftReminderSync: Bool; @State private var draftLaunchAtLogin: Bool
     @State private var draftCompletedSection: Bool; @State private var draftSyncIntervalIndex: Double
-    @State private var draftLanguage: Language; @State private var draftMonitorMethod: BearMonitorMethod
+    @State private var draftLanguage: Language; @State private var draftMonitorMethod: BearMonitorMethod; @State private var draftAppearance: Appearance
     // Auth state
     @State private var isAuthorized = false; @State private var reminderAccessStatus: EKAuthorizationStatus = .notDetermined
     // Update check
@@ -23,11 +23,19 @@ struct SettingsView: View {
     private let syncValues = [0, 1, 3, 5, 7]
     private var storage: KeychainStorage { KeychainStorage.shared }; private var l10n: L10n { L10n.shared }
 
+    private var colorScheme: ColorScheme? {
+        switch draftAppearance {
+        case .auto: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
     init() {
         let s = KeychainStorage.shared; let idx = Double([0, 1, 3, 5, 7].firstIndex(of: s.syncInterval) ?? 0)
         self.draftReminderSync = s.isReminderSyncEnabled; self.draftLaunchAtLogin = s.isLaunchAtLoginEnabled
         self.draftCompletedSection = s.isCompletedSectionVisible; self.draftSyncIntervalIndex = idx
-        self.draftLanguage = L10n.shared.language; self.draftMonitorMethod = s.bearMonitorMethod
+        self.draftLanguage = L10n.shared.language; self.draftMonitorMethod = s.bearMonitorMethod; self.draftAppearance = s.appearance
     }
 
     var body: some View {
@@ -42,6 +50,7 @@ struct SettingsView: View {
                 aboutTabContent
             }
         }
+        .preferredColorScheme(colorScheme)
         .padding(24)
         .onAppear {
             isAuthorized = UserDefaults.standard.data(forKey: "bear_database_bookmark") != nil
@@ -86,10 +95,53 @@ struct SettingsView: View {
                 .padding(4)
                 .background(
                     Capsule(style: .continuous)
-                        .fill(.quaternary)
+                        .fill(.ultraThinMaterial)
                         .overlay(
                             Capsule(style: .continuous)
-                                .stroke(.separator, lineWidth: 0.5)
+                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                        )
+                )
+                .frame(maxWidth: .infinity)
+            }}
+            GlassCard { VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 8) { Image(systemName: "circle.lefthalf.filled").font(.title3).foregroundStyle(.secondary); Text(l10n.appearanceTitle).font(.headline); Spacer() }
+                GlassEffectContainer(spacing: 0) {
+                    HStack(spacing: 0) {
+                        ForEach(Appearance.allCases, id: \.self) { appearance in
+                            if draftAppearance == appearance {
+                                Button {
+                                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                                        draftAppearance = appearance; storage.appearance = appearance
+                                    }
+                                } label: {
+                                    Text(appearance.displayName).font(.callout).fontWeight(.medium)
+                                        .padding(.horizontal, 20).padding(.vertical, 8)
+                                }
+                                .buttonStyle(.plain)
+                                .glassEffect(.regular.interactive(), in: Capsule())
+                                .glassEffectID(appearance.rawValue, in: appearanceNS)
+                            } else {
+                                Button {
+                                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                                        draftAppearance = appearance; storage.appearance = appearance
+                                    }
+                                } label: {
+                                    Text(appearance.displayName).font(.callout).fontWeight(.medium)
+                                        .padding(.horizontal, 20).padding(.vertical, 8)
+                                }
+                                .buttonStyle(.plain)
+                                .glassEffectID(appearance.rawValue, in: appearanceNS)
+                            }
+                        }
+                    }
+                }
+                .padding(4)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay(
+                            Capsule(style: .continuous)
+                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
                         )
                 )
                 .frame(maxWidth: .infinity)
@@ -182,10 +234,10 @@ struct SettingsView: View {
                 .padding(4)
                 .background(
                     Capsule(style: .continuous)
-                        .fill(.quaternary)
+                        .fill(.ultraThinMaterial)
                         .overlay(
                             Capsule(style: .continuous)
-                                .stroke(.separator, lineWidth: 0.5)
+                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
                         )
                 )
                 .frame(maxWidth: .infinity)
@@ -213,6 +265,7 @@ struct SettingsView: View {
         if draftLaunchAtLogin != storage.isLaunchAtLoginEnabled { storage.isLaunchAtLoginEnabled = draftLaunchAtLogin; if draftLaunchAtLogin { try? SMAppService.mainApp.register() } else { try? SMAppService.mainApp.unregister() } }
         if draftCompletedSection != storage.isCompletedSectionVisible { storage.isCompletedSectionVisible = draftCompletedSection }
         if draftMonitorMethod != storage.bearMonitorMethod { storage.bearMonitorMethod = draftMonitorMethod }
+        if draftAppearance != storage.appearance { storage.appearance = draftAppearance }
         closeWindow()
     }
 

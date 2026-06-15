@@ -6,6 +6,7 @@ extension Notification.Name {
     static let syncIntervalDidChange = Notification.Name("syncIntervalDidChange")
     static let bearMonitorMethodDidChange = Notification.Name("bearMonitorMethodDidChange")
     static let appLanguageDidChange = Notification.Name("appLanguageDidChange")
+    static let appAppearanceDidChange = Notification.Name("appAppearanceDidChange")
 }
 
 @Observable @MainActor
@@ -36,6 +37,10 @@ final class KeychainStorage: Sendable {
     var language: Language {
         get { Language(rawValue: d.string(forKey: "app_language") ?? "") ?? .auto }
         set { d.set(newValue.rawValue, forKey: "app_language"); NotificationCenter.default.post(name: .appLanguageDidChange, object: nil) }
+    }
+    var appearance: Appearance {
+        get { Appearance(rawValue: d.string(forKey: "bear_appearance") ?? "") ?? .auto }
+        set { d.set(newValue.rawValue, forKey: "bear_appearance"); NotificationCenter.default.post(name: .appAppearanceDidChange, object: nil) }
     }
     func resetAll() {
         for key in d.dictionaryRepresentation().keys where key.hasPrefix("bear_") {
