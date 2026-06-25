@@ -10,6 +10,11 @@ final class MonitorService: @unchecked Sendable {
     private var debounceWorkItem: DispatchWorkItem?
     private var debounceInterval: TimeInterval = 1.0
     private let queue = DispatchQueue(label: "com.beartodo.monitor")
+    private var isPollingMode = false
+    private var basePollingInterval: TimeInterval = 5.0
+    private var noChangeCount = 0
+    private var adaptiveMultiplier = 1
+    private let maxMultiplier = 8
 
     func setOnChange(_ callback: @Sendable @escaping () -> Void) { onChangeCallback = callback }
     func setDebounceInterval(_ interval: TimeInterval) { debounceInterval = interval }
@@ -23,12 +28,31 @@ final class MonitorService: @unchecked Sendable {
     }
 
     func stop() {
+        isPollingMode = false
         dispatchSource = nil
         if fileDescriptor >= 0 { close(fileDescriptor); fileDescriptor = -1 }
         pollingTimer = nil; debounceWorkItem?.cancel()
     }
 
     func cancelDebounce() { debounceWorkItem?.cancel() }
+
+    func reportNoChange() {
+        guard isPollingMode else { return }
+        noChangeCount += 1
+        if noChangeCount >= 3 && adaptiveMultiplier < maxMultiplier {
+            adaptiveMultiplier = min(adaptiveMultiplier * 2, maxMultiplier)
+            restartPollingTimer()
+        }
+    }
+
+    func reportChange() {
+        guard isPollingMode else { return }
+        noChangeCount = 0
+        if adaptiveMultiplier > 1 {
+            adaptiveMultiplier = 1
+            restartPollingTimer()
+        }
+    }
 
     private func startFileWatcher(bookmarkURL: URL?) {
         guard let dbURL = bookmarkURL ?? Self.findBearDatabasePath() else { return }
@@ -50,7 +74,15 @@ final class MonitorService: @unchecked Sendable {
     }
 
     private func startPolling() {
-        let interval = max(debounceInterval > 0 ? debounceInterval : 5.0, 3.0)
+        isPollingMode = true
+        basePollingInterval = max(debounceInterval > 0 ? debounceInterval : 5.0, 3.0)
+        noChangeCount = 0
+        adaptiveMultiplier = 1
+        restartPollingTimer()
+    }
+
+    private func restartPollingTimer() {
+        let interval = max(basePollingInterval * Double(adaptiveMultiplier), 3.0)
         pollingTimer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in
             self?.onChangeCallback?()
         }

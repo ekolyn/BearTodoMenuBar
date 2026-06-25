@@ -11,17 +11,24 @@ final class MenuBarViewModel {
     var isRefreshing = false
     var isPaused = false
 
+    enum RefreshSource {
+        case bear
+        case reminder
+        case user
+    }
+
     private let monitor = MonitorService.shared
     private var bearIsFrontmost = false
     private var remindersIsFrontmost = false
     private var lastRefreshCompletedAt: Date = .distantPast
+    private var lastSearchFingerprint: String?
     private var storage: KeychainStorage { KeychainStorage.shared }
 
     init() {
         monitor.setOnChange { [weak self] in
             Task { @MainActor [weak self] in
                 guard let self, !self.bearIsFrontmost else { return }
-                await self.refresh()
+                await self.refresh(source: .bear)
             }
         }
         monitor.setDebounceInterval(TimeInterval(storage.syncInterval))
@@ -57,25 +64,25 @@ final class MenuBarViewModel {
         let wasBear = bearIsFrontmost; let wasRem = remindersIsFrontmost
         bearIsFrontmost = front == "net.shinyfrog.bear"; remindersIsFrontmost = front == "com.apple.reminders"
         if (wasBear && !bearIsFrontmost) || (wasRem && !remindersIsFrontmost) {
-            monitor.cancelDebounce(); Task { await refresh() }
+            monitor.cancelDebounce(); Task { await refresh(source: .bear) }
         }
     }
 
     @objc private func appTerminated(_ n: Notification) {
         guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
               app.bundleIdentifier == "net.shinyfrog.bear" else { return }
-        bearIsFrontmost = false; monitor.cancelDebounce(); Task { await refresh() }
+        bearIsFrontmost = false; monitor.cancelDebounce(); Task { await refresh(source: .bear) }
     }
 
     @objc private func appHidden(_ n: Notification) {
         guard let app = n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
               app.bundleIdentifier == "net.shinyfrog.bear" else { return }
-        bearIsFrontmost = false; monitor.cancelDebounce(); Task { await refresh() }
+        bearIsFrontmost = false; monitor.cancelDebounce(); Task { await refresh(source: .bear) }
     }
 
     @objc private func eventStoreChanged(_ n: Notification) {
         guard storage.isReminderSyncEnabled, !isRefreshing else { return }
-        Task { try? await Task.sleep(for: .seconds(1)); await refresh() }
+        Task { try? await Task.sleep(for: .seconds(1)); await refresh(source: .reminder) }
     }
 
     @objc private func menuBecameActive() { Task { await refresh() } }
@@ -83,7 +90,7 @@ final class MenuBarViewModel {
     @objc private func syncIntervalChanged() { monitor.setDebounceInterval(TimeInterval(storage.syncInterval)) }
     @objc private func monitorMethodChanged() { monitor.start(method: storage.bearMonitorMethod, bookmarkURL: nil) }
 
-    func refresh() async {
+    func refresh(source: RefreshSource = .user) async {
         guard !isPaused, !isRefreshing else { return }
         guard Date().timeIntervalSince(lastRefreshCompletedAt) >= 2.0 else { return }
         isRefreshing = true
@@ -91,7 +98,19 @@ final class MenuBarViewModel {
         let cachedCompleted = completedNoteTodos
 
         do {
-            let notes = try await BearService.shared.fetchAllTodos()
+            let fetchResult = try await BearService.shared.fetchAllTodos()
+
+            if source == .bear, fetchResult.fingerprint == lastSearchFingerprint {
+                monitor.reportNoChange()
+                LogService.shared.log("Sync skipped — fingerprint unchanged", level: .info, category: "sync")
+                systemReminders = await ReminderService.shared.fetchUncompletedReminders()
+                isRefreshing = false; lastRefreshDate = Date(); lastRefreshCompletedAt = Date()
+                return
+            }
+
+            monitor.reportChange()
+            lastSearchFingerprint = fetchResult.fingerprint
+            let notes = fetchResult.notes
             let allTodos = notes.flatMap(\.todos)
             let noteModDates = Dictionary(uniqueKeysWithValues: notes.map { ($0.id, $0.modified) })
             let syncResult = await ReminderService.shared.sync(todos: allTodos, noteModifiedDates: noteModDates)

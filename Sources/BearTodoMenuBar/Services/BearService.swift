@@ -1,22 +1,30 @@
+import CryptoKit
 import Foundation
 
 actor BearService {
     static let shared = BearService()
     private let cliPath = "/Applications/Bear.app/Contents/MacOS/bearcli"
 
-    func fetchAllTodos() async throws -> [NoteTodos] {
+    struct FetchResult: Sendable {
+        let notes: [NoteTodos]
+        let fingerprint: String
+    }
+
+    func fetchAllTodos() async throws -> FetchResult {
         guard FileManager.default.isExecutableFile(atPath: cliPath) else { throw BearServiceError.cliNotFound }
         let json = try await runCLI(["search", "--query", "@todo", "--format", "json", "--fields", "id,title,content,modified"])
-        guard !json.isEmpty else { return [] }
+        let fingerprint = json.isEmpty ? "__EMPTY__" : SHA256.hash(data: Data(json.utf8)).compactMap { String(format: "%02x", $0) }.joined()
+        guard !json.isEmpty else { return FetchResult(notes: [], fingerprint: fingerprint) }
         struct CLINote: Decodable { let id: String; let title: String; let content: String; let modified: Date? }
         guard let data = json.data(using: .utf8) else { throw BearServiceError.parseFailed }
         let decoder = JSONDecoder(); decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode([CLINote].self, from: data).compactMap { note in
+        let notes = try decoder.decode([CLINote].self, from: data).compactMap { note in
             let todos = TodoParser.parseAllTodos(from: note.content).map {
                 TodoItem(text: $0.text, noteId: note.id, noteTitle: note.title, lineNumber: $0.lineNumber, isCompleted: $0.isCompleted)
             }
             return todos.isEmpty ? nil : NoteTodos(id: note.id, title: note.title, todos: todos, modified: note.modified)
         }
+        return FetchResult(notes: notes, fingerprint: fingerprint)
     }
 
     func completeTodo(_ todo: TodoItem) async throws {
