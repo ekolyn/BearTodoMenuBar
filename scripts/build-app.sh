@@ -42,7 +42,7 @@ extendedKeyUsage    = codeSigning
 subjectKeyIdentifier = hash
 EOF
   openssl req -x509 -new -key "$TMP/key.pem" -out "$TMP/cert.pem" -days 3650 -config "$TMP/cert.cfg" -extensions v3_req 2>&1
-  openssl pkcs12 -export -inkey "$TMP/key.pem" -in "$TMP/cert.pem" -out "$TMP/cert.p12" -passout pass:temp 2>&1
+  openssl pkcs12 -export -inkey "$TMP/key.pem" -in "$TMP/cert.pem" -out "$TMP/cert.p12" -passout pass:temp -macalg sha1 -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES 2>&1
   security import "$TMP/cert.p12" -k "$KEYCHAIN" -P temp -A 2>&1
   [ -n "$CI_KEYCHAIN" ] && security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "" "$KEYCHAIN" 2>&1
   rm -rf "$TMP"
