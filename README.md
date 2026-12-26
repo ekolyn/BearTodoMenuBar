@@ -2,7 +2,7 @@
 
 [<img src="https://img.shields.io/badge/Swift-6.2-orange.svg?style=flat-square">](#)
 [<img src="https://img.shields.io/badge/macOS-26+-blue.svg?style=flat-square">](#)
-[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
 [<img src="https://img.shields.io/github/v/release/ECHOUniverse/BearTodoMenuBar.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/releases)
 [<img src="https://github.com/ECHOUniverse/BearTodoMenuBar/actions/workflows/build.yml/badge.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/actions/workflows/build.yml)
 
@@ -146,4 +146,4 @@ Pull requests are welcome! Before submitting, please make sure:
 
 ## License
 
-[MITNC-1.0](LICENSE)
+[MITNC-1.1](LICENSE)
