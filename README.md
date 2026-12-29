@@ -3,8 +3,8 @@
 [<img src="https://img.shields.io/badge/Swift-6.2-orange.svg?style=flat-square">](#)
 [<img src="https://img.shields.io/badge/macOS-26+-blue.svg?style=flat-square">](#)
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
-[<img src="https://img.shields.io/github/v/release/ECHOUniverse/BearTodoMenuBar.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/releases)
-[<img src="https://github.com/ECHOUniverse/BearTodoMenuBar/actions/workflows/build.yml/badge.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/actions/workflows/build.yml)
+[<img src="https://img.shields.io/github/v/release/ekolyn/BearTodoMenuBar.svg?style=flat-square">](https://github.com/ekolyn/BearTodoMenuBar/releases)
+[<img src="https://github.com/ekolyn/BearTodoMenuBar/actions/workflows/build.yml/badge.svg?style=flat-square">](https://github.com/ekolyn/BearTodoMenuBar/actions/workflows/build.yml)
 
 A macOS menu bar utility that automatically reads unchecked todo items from your [Bear](https://bear.app/) notes and displays them in the menu bar. Click any todo to mark it complete in Bear — styled with Liquid Glass design language, with red circle indicators like system Reminders.
 
@@ -31,7 +31,7 @@ A macOS menu bar utility that automatically reads unchecked todo items from your
 ### Option 1: Homebrew (Recommended)
 
 ```bash
-brew tap ECHOUniverse/bear-tap
+brew tap ekolyn/bear-tap
 brew install --cask bear-todo-menu-bar
 ```
 
@@ -43,12 +43,12 @@ brew update && brew upgrade --cask bear-todo-menu-bar
 
 ### Option 2: Download from Release
 
-Go to [Releases](https://github.com/ECHOUniverse/BearTodoMenuBar/releases) and download the latest `BearTodoMenuBar.dmg` or `BearTodoMenuBar.zip`. Open the DMG and drag the `.app` into `/Applications`, or unzip the zip and do the same.
+Go to [Releases](https://github.com/ekolyn/BearTodoMenuBar/releases) and download the latest `BearTodoMenuBar.dmg` or `BearTodoMenuBar.zip`. Open the DMG and drag the `.app` into `/Applications`, or unzip the zip and do the same.
 
 ### Option 3: Build from Source
 
 ```bash
-git clone https://github.com/ECHOUniverse/BearTodoMenuBar.git
+git clone https://github.com/ekolyn/BearTodoMenuBar.git
 cd BearTodoMenuBar
 
 # Build, install to /Applications, and launch
@@ -129,7 +129,7 @@ Optionally, enable **Reminders Sync** to automatically mirror todos in system Re
 
 ## Issue Reporting
 
-Encountered a problem? Please submit feedback via [GitHub Issues](https://github.com/ECHOUniverse/BearTodoMenuBar/issues) and provide as much of the following information as possible:
+Encountered a problem? Please submit feedback via [GitHub Issues](https://github.com/ekolyn/BearTodoMenuBar/issues) and provide as much of the following information as possible:
 
 - macOS version
 - Bear version

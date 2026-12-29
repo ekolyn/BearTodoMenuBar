@@ -3,8 +3,8 @@
 [<img src="https://img.shields.io/badge/Swift-6.2-orange.svg?style=flat-square">](#)
 [<img src="https://img.shields.io/badge/macOS-26+-blue.svg?style=flat-square">](#)
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE)
-[<img src="https://img.shields.io/github/v/release/ECHOUniverse/BearTodoMenuBar.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/releases)
-[<img src="https://github.com/ECHOUniverse/BearTodoMenuBar/actions/workflows/build.yml/badge.svg?style=flat-square">](https://github.com/ECHOUniverse/BearTodoMenuBar/actions/workflows/build.yml)
+[<img src="https://img.shields.io/github/v/release/ekolyn/BearTodoMenuBar.svg?style=flat-square">](https://github.com/ekolyn/BearTodoMenuBar/releases)
+[<img src="https://github.com/ekolyn/BearTodoMenuBar/actions/workflows/build.yml/badge.svg?style=flat-square">](https://github.com/ekolyn/BearTodoMenuBar/actions/workflows/build.yml)
 
 一个 macOS 菜单栏小工具，自动读取 [Bear](https://bear.app/) 笔记中未勾选的待办事项，并展示在菜单栏中。点击即可在 Bear 中标记完成——采用 Liquid Glass 设计语言，红色圆圈指示器风格参考系统提醒事项。
 
@@ -31,7 +31,7 @@
 ### 方式一：Homebrew（推荐）
 
 ```bash
-brew tap ECHOUniverse/bear-tap
+brew tap ekolyn/bear-tap
 brew install --cask bear-todo-menu-bar
 ```
 
@@ -43,12 +43,12 @@ brew update && brew upgrade --cask bear-todo-menu-bar
 
 ### 方式二：从 Release 下载
 
-前往 [Releases](https://github.com/ECHOUniverse/BearTodoMenuBar/releases) 下载最新版本的 `BearTodoMenuBar.dmg` 或 `BearTodoMenuBar.zip`。打开 DMG 将 `.app` 拖入 `/Applications`，或解压 zip 后同样操作即可。
+前往 [Releases](https://github.com/ekolyn/BearTodoMenuBar/releases) 下载最新版本的 `BearTodoMenuBar.dmg` 或 `BearTodoMenuBar.zip`。打开 DMG 将 `.app` 拖入 `/Applications`，或解压 zip 后同样操作即可。
 
 ### 方式三：从源码构建
 
 ```bash
-git clone https://github.com/ECHOUniverse/BearTodoMenuBar.git
+git clone https://github.com/ekolyn/BearTodoMenuBar.git
 cd BearTodoMenuBar
 
 # 构建、安装到 /Applications 并启动
@@ -129,7 +129,7 @@ cd BearTodoMenuBar
 
 ## 问题反馈
 
-遇到问题？请通过 [GitHub Issues](https://github.com/ECHOUniverse/BearTodoMenuBar/issues) 提交反馈，并尽量提供以下信息：
+遇到问题？请通过 [GitHub Issues](https://github.com/ekolyn/BearTodoMenuBar/issues) 提交反馈，并尽量提供以下信息：
 
 - macOS 版本
 - Bear 版本

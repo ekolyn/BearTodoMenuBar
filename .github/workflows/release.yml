@@ -60,6 +60,6 @@ jobs:
           GH_TOKEN: ${{ secrets.TAP_REPO_PAT }}
         run: |
           gh workflow run update-cask.yml \
-            --repo ECHOUniverse/homebrew-bear-tap \
+            --repo ekolyn/homebrew-bear-tap \
             --ref main \
             --field version="${{ github.ref_name }}"
